@@ -291,6 +291,7 @@ header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 /* ---------- Hero: live PREDICT console ---------- */
 .hero{position:relative;padding-block:64px 88px;overflow:hidden}
 #rings{position:absolute;left:50%;top:50%;width:min(980px,150vw);height:min(980px,150vw);transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
+#sweep{position:absolute;left:50%;top:50%;width:min(882px,135vw);height:min(882px,135vw);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:.9;background:conic-gradient(from calc(90deg - .5rad),rgba(156,196,220,0),rgba(156,196,220,.05) 8%,rgba(156,196,220,0) 8.1%)}
 .hero .wrap{position:relative;display:grid;justify-items:center;text-align:center;gap:34px}
 .sys-title{font-family:var(--latin);font-weight:300;font-size:13px;letter-spacing:.7em;color:var(--dim);padding-left:.7em}
 .sys-title span{font-family:var(--zh);letter-spacing:.3em;margin-left:.4em}
@@ -591,7 +592,7 @@ body.is-home .mod span.d{grid-column:2;font-size:13px}
   <h1 class="sr-only">NULL 無分類者｜當所有人都能被預測，只有你無法被分類</h1>
   <!-- Hero -->
   <section class="hero view" data-view="home" aria-label="PREDICT 評估結果">
-    <canvas id="rings" aria-hidden="true"></canvas>
+    <canvas id="rings" aria-hidden="true"></canvas><i id="sweep" aria-hidden="true"></i>
     <div class="wrap">
       <div class="sys-title">PREDICT<span>｜人格風險評估系統</span></div>
       <div class="result">
@@ -852,8 +853,15 @@ body.is-home .mod span.d{grid-column:2;font-size:13px}
 (function(){
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Hero: quiet concentric scan structure */
-  var cv = document.getElementById('rings'), ctx = cv.getContext('2d'), S, nodes = [];
+  /* 會一直動的小東西：看得到才動，換到別頁、捲到別處就停，捲回來再接著動，手機不用一直忙 */
+  function whileSeen(el, run, stop){
+    if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ if (es[es.length-1].isIntersecting) run(); else stop(); }).observe(el);
+  }
+
+  /* Hero: quiet concentric scan structure
+     掃過去的光交給顯示卡轉（#sweep），程式只畫圈和小點。小點亮得很慢，一秒畫 10 次就夠順；以前一秒整張畫 60 次，手機會一直忙，點選單要等 */
+  var cv = document.getElementById('rings'), ctx = cv.getContext('2d'), S, nodes = [], raf = 0, next = 0, seen = true, SPIN = 0.18;
+  function draw(){ if (!raf) raf = requestAnimationFrame(frame); }
   function setup(){
     var d = Math.min(window.devicePixelRatio || 1, 2);
     S = cv.clientWidth; cv.width = S * d; cv.height = S * d; ctx.setTransform(d,0,0,d,0,0);
@@ -862,8 +870,10 @@ body.is-home .mod span.d{grid-column:2;font-size:13px}
       var ring = 1 + Math.floor(Math.random()*5);
       nodes.push({r: ring, a: Math.random()*Math.PI*2, ph: Math.random()*10});
     }
+    draw();
   }
   function frame(ts){
+    raf = 0;
     var t = ts / 1000, c = S/2, base = S * 0.09;
     ctx.clearRect(0,0,S,S);
     ctx.lineWidth = 1;
@@ -876,12 +886,7 @@ body.is-home .mod span.d{grid-column:2;font-size:13px}
     ctx.setLineDash([]);
     ctx.strokeStyle = 'rgba(156,196,220,0.05)';
     ctx.beginPath(); ctx.moveTo(c - base*5.2, c); ctx.lineTo(c + base*5.2, c); ctx.moveTo(c, c - base*5.2); ctx.lineTo(c, c + base*5.2); ctx.stroke();
-    var sw = t * 0.18;
-    var g = ctx.createConicGradient ? ctx.createConicGradient(sw - 0.5, c, c) : null;
-    if (g){
-      g.addColorStop(0,'rgba(156,196,220,0)'); g.addColorStop(0.08,'rgba(156,196,220,0.06)'); g.addColorStop(0.081,'rgba(156,196,220,0)'); g.addColorStop(1,'rgba(156,196,220,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, base*5, 0, Math.PI*2); ctx.fill();
-    }
+    var sw = t * SPIN;
     for (var j = 0; j < nodes.length; j++){
       var n = nodes[j], x = c + Math.cos(n.a)*base*n.r, y = c + Math.sin(n.a)*base*n.r;
       var diff = ((n.a - (sw % (Math.PI*2)) - 0.5) % (Math.PI*2) + Math.PI*4) % (Math.PI*2);
@@ -889,10 +894,17 @@ body.is-home .mod span.d{grid-column:2;font-size:13px}
       ctx.fillStyle = 'rgba(200,225,240,' + (0.14 + lit*0.6) + ')';
       ctx.beginPath(); ctx.arc(x, y, 1.4 + lit*1.4, 0, Math.PI*2); ctx.fill();
     }
-    if (!reduce) requestAnimationFrame(frame);
+    clearTimeout(next); if (!reduce && seen) next = setTimeout(draw, 85);
   }
-  setup(); window.addEventListener('resize', setup); requestAnimationFrame(frame);
-  if (reduce) document.querySelectorAll('svg animate').forEach(function(a){ a.remove(); });   // SVG 動畫不吃 CSS 的減少動態設定
+  setup(); window.addEventListener('resize', setup);
+  var sweep = document.getElementById('sweep'), spin = !reduce && sweep.animate ? sweep.animate({transform: ['translate(-50%,-50%) rotate(0)', 'translate(-50%,-50%) rotate(1turn)']}, {duration: Math.PI*2/SPIN*1000, iterations: Infinity}) : null;
+  function spinOn(){ if (spin){ spin.play(); spin.startTime = 0; } }   // 從 0 算起，跟小點用同一個時鐘
+  spinOn();
+  whileSeen(cv, function(){ seen = true; draw(); spinOn(); }, function(){ seen = false; if (spin) spin.pause(); });
+  document.querySelectorAll('svg animate').forEach(function(a){
+    if (reduce){ a.remove(); return; }   // SVG 動畫不吃 CSS 的減少動態設定
+    var svg = a.ownerSVGElement; whileSeen(svg, function(){ svg.unpauseAnimations(); }, function(){ svg.pauseAnimations(); });
+  });
 
   /* Slow data refresh */
   if (!reduce){
