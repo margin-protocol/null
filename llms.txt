@@ -1,9 +1,9 @@
 # NULL｜無分類者
 
-> 《NULL》是創作者 Xia mumu 的原創近未來心理科幻互動敘事（繁體中文）。人格風險評估系統 PREDICT 能預測每個人的犯罪風險，唯獨主角的評估結果是「NULL｜無分類」。
+> 《NULL》是 MARGIN PROTOCOL（頁邊協定）的原創近未來心理科幻互動敘事（繁體中文）。人格風險評估系統 PREDICT 能預測每個人的犯罪風險，唯獨主角的評估結果是「NULL｜無分類」。
 
 - 網址：https://margin-protocol.github.io/null/
-- 作者：[Xia mumu](https://margin-protocol.github.io/Off-Page/about.html)，作品入口：[岔頁 OFF PAGE](https://margin-protocol.github.io/Off-Page/)
+- 作者：[MARGIN PROTOCOL 頁邊協定](https://margin-protocol.github.io/studio/)，作品入口：[岔頁 OFF PAGE](https://margin-protocol.github.io/Off-Page/)
 - 類型：心理科幻、制度懸疑、互動敘事
 - 遊玩：[cheliz.ai](https://s.cheliz.io/s/pns9a9w?lang=zh-hant)
 
